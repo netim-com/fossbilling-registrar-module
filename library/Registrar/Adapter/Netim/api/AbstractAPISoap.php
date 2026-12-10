@@ -906,7 +906,7 @@ namespace Netim {
 		 *
 		 * @see domainCreate API http://support.netim.com/en/wiki/DomainCreate 
 		 */
-		public function domainCreate(string $domain, string $idOwner, string $idAdmin, string $idTech, string $idBilling, string $ns1, string $ns2, string $ns3, string $ns4, string $ns5, int $duration, int $templateDNS = null):stdClass
+		public function domainCreate(string $domain, string $idOwner, string $idAdmin, string $idTech, string $idBilling, string $ns1, string $ns2, string $ns3, string $ns4, string $ns5, int $duration, ?int $templateDNS = null):stdClass
 		{
 			$params[] = strtolower($domain);
 
