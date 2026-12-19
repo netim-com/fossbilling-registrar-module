@@ -10,6 +10,21 @@ Technical Support: modules-support@netim.com
 
 # Features
 
+## Pricing and registry settings
+
+Each pricing request uses one `domainPriceList()` call for current account prices, including restoration fees. Only suffixes in that response are eligible. Previewing the full catalogue does not request individual TLD details.
+
+For selected TLDs, the adapter reads registration periods, EPP requirements and grace periods from the [live XML list](https://www.netim.com/tld-list.xml) or the [OTE XML list](https://oteweb.netim.com/tld-list.xml). Suffixes missing from the list use sequential `domainTldInfo()` calls in the existing pricing session. Parsed XML and successful fallback settings are cached for seven days under `PATH_DATA/registrar/netim/terms/` with separate keys for each environment. The cache excludes prices and account credentials.
+
+The adapter stops the request if more than 32 uncached SOAP lookups would be needed. This local safeguard limits traffic if the XML list is unavailable or incomplete. Successful lookups remain cached for the next attempt.
+
+## Transfer codes for imported TLDs
+
+FOSSBilling stores a single **Require transfer code** flag. In the default checkout, No still allows customers to enter a code after the transfer check. The flag cannot distinguish optional codes from unsupported codes.
+
+Netim reports EPP support through `HasEppCode`. Only 1 sets the requirement to Yes. Other values, including 2 in the XML lists, leave it at No. This policy can require a code even when a registry accepts a transfer without one. Select No for those TLDs to allow customers to leave the field blank.
+
+
 __Domain Management__
 - Domain Registration
 - Domain Transfer
@@ -40,3 +55,13 @@ Website: https://www.netim.com
 Technical Support:support@netim.com
 
 Sales Support:sales@netim.com
+
+## Registrant fields for TLD Import
+
+Both environments use the same published additional-fields archive. On the first request with `getTldPricing($tlds, true)` the adapter checks [Netim's release page](https://support.netim.com/en/docs/resellers/modules/domain-additional-fields) and downloads the current field archive. It needs PHP Zip, Intl and Tokenizer, outbound HTTPS and write access to FOSSBilling's data directory. It reads the definitions and English translations without executing downloaded PHP.
+
+The adapter stores netim-fields.json and its lock file in `PATH_DATA/registrar/netim/` so they survive a FOSSBilling cache clear. A request for fields checks for updates after seven days. Only a new version requires another ZIP download. Version 2.14 also has a pinned SHA-256. Later releases rely on HTTPS, archive version checks and validation. A failed refresh retains the previous catalogue and delays retries for one hour.
+
+Pricing sync skips the field catalogue entirely. TLD Import requests the converted definitions in `registration.additional_fields` for discovery and review. Without a usable file, pricing and imports continue without field definitions and the adapter logs a warning. A known ambiguous definition blocks only its own suffix. Missing translations are flagged for review.
+
+The `netim-domain-` prefix represents Netim’s `|DOM` keys. Verify registrar submission before activating affected TLDs. See [integration notes](NETIM-FIELDS.md).
