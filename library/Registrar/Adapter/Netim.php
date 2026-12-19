@@ -12,6 +12,7 @@
  */
 
 require_once __DIR__ . "/Netim/api/APISoap.php";
+require_once __DIR__ . '/Netim/lib/TldPricing.php';
 require_once(__DIR__ . "/Netim/api/NetimAPIException.php");
 require_once(__DIR__ . "/Netim/lib/NormalizedContact.php");
 
@@ -30,7 +31,6 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
     private const PATH_LOG = "./library/Registrar/Adapter/Netim";
     private const DIR_LOG = "logs";
     private const FILE_LOG = "netim.log";
-    private const TLDLIST_URL = "https://www.netim.com/tld-list.xml";
 
     public function __construct($options)
     {
@@ -115,6 +115,24 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
     }
 
     /**
+     * Return standard reseller costs, with detailed terms for requested suffixes.
+     */
+    public function getTldPricing(array $tlds = [], bool $includeFields = false): array
+    {
+        try {
+            $api = new Netim\TldPricing($this->config['Username'], $this->config['Password'], $this->_testMode);
+
+            try {
+                return $api->quotes($tlds, $this->getLog(), $includeFields);
+            } finally {
+                $api->sessionClose();
+            }
+        } catch (Throwable) {
+            throw new Registrar_Exception('Unable to retrieve Netim TLD pricing. Check the registrar account and API availability.');
+        }
+    }
+
+    /**
      * Returns an array of top-level domains (TLDs) that the registrar is capable of registering.
      * // CAUTION: Not sure that this function is used at this time
      */
@@ -123,7 +141,7 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
         $tlds = [];
 
         # Download datas
-        $xmlstr = file_get_contents(self::TLDLIST_URL);
+        $xmlstr = file_get_contents(Netim\TldCatalogue::url($this->_testMode));
 
         if (!empty($xmlstr)) {
             # Parse xml to build the array of data
