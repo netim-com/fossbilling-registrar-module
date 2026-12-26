@@ -10,6 +10,12 @@ Technical Support: modules-support@netim.com
 
 # Features
 
+## Live and sandbox accounts
+
+Test mode uses the sandbox (OTE) reseller ID and password for both domain operations and pricing. With test mode off, the adapter uses the live credentials. Only the selected account is required.
+
+Existing reseller fields are now labelled **Live**. If they contain test credentials, move them to the sandbox fields and replace or clear the live details before switching to live mode. The adapter never falls back to the other account.
+
 ## Pricing and registry settings
 
 Each pricing request uses one `domainPriceList()` call for current account prices, including restoration fees. Only suffixes in that response are eligible. Previewing the full catalogue does not request individual TLD details.

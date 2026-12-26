@@ -21,8 +21,10 @@ use Netim\NormalizedContact;
 class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
 {
     private $config = array(
-        'Username'   => null,
+        'Username' => null,
         'Password' => null,
+        'SandboxUsername' => null,
+        'SandboxPassword' => null,
         'logAPI' => null,
         'logFunction' => null,
     );
@@ -37,27 +39,21 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
         if (!class_exists('SoapClient'))
             throw new Registrar_Exception('NETIM Registrar module error<br>SOAP functions are not available<br>Please check PHP pre-requisites at https://support.netim.com/en/docs/fossbilling/installation"');
 
-        if (isset($options['Username']) && !empty($options['Username'])) {
-            $this->config['Username'] = $options['Username'];
-            unset($options['Username']);
-        } else
-            throw new Registrar_Exception('NETIM Registrar module error.<br>Please update configuration parameter "Reseller ID" at "Configuration -> Domain registration"');
+        $this->config = array_replace($this->config, array_intersect_key($options, $this->config));
+    }
 
-        if (isset($options['Password']) && !empty($options['Password'])) {
-            $this->config['Password'] = $options['Password'];
-            unset($options['Password']);
-        } else
-            throw new Registrar_Exception('NETIM Registrar module error.<br>Please update configuration parameter "Reseller Password" at "Configuration -> Domain registration"');
-
-        if (isset($options['logAPI']) && !empty($options['logAPI'])) {
-            $this->config['logAPI'] = $options['logAPI'];
-            unset($options['logAPI']);
+    // FOSSBilling enables test mode after constructing the adapter.
+    private function credentials(): array
+    {
+        $prefix = $this->_testMode ? 'Sandbox' : '';
+        $username = $this->config[$prefix . 'Username'];
+        $password = $this->config[$prefix . 'Password'];
+        if (!is_string($username) || trim($username) === '' || !is_string($password) || $password === '') {
+            $environment = $this->_testMode ? 'sandbox' : 'live';
+            throw new Registrar_Exception("Configure the Netim $environment reseller ID and password in Domain registration.");
         }
 
-        if (isset($options['logFunction']) && !empty($options['logFunction'])) {
-            $this->config['logFunction'] = $options['logFunction'];
-            unset($options['logFunction']);
-        }
+        return [$username, $password];
     }
 
     /**
@@ -68,22 +64,36 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
     {
         return array(
             'label'     =>  'Netim provide more than 1000 global extensions (ccTlds, gTlds, ngTlds) with a single registrar module. You will need to open a reseller account in order to use our registrar services. To do so please start the signup process here (http://www.netim.com/reseller/) or contact our sales team (sales@netim.com).
-            Please note that production and testing plateforms are differents. If you want to use the test mode, you will need an additional test account for the Operational Testing Environment. Your production account will not work on that environment.',
+            Test mode uses a separate Netim sandbox (OTE) account. Configure the credentials for the selected environment.',
             'form'  => array(
                 'Username' => array(
                     'text',
                     array(
-                        'label' => 'Reseller ID',
-                        'description' => '',
-                        'required' => true,
+                        'label' => 'Live reseller ID',
+                        'required_when' => array('test_mode' => false),
                     ),
                 ),
                 'Password' => array(
                     'password',
                     array(
-                        'label' => 'Reseller password',
-                        'description' => '',
-                        'required' => true,
+                        'label' => 'Live reseller password',
+                        'required_when' => array('test_mode' => false),
+                        'secret' => true,
+                    ),
+                ),
+                'SandboxUsername' => array(
+                    'text',
+                    array(
+                        'label' => 'Sandbox reseller ID',
+                        'required_when' => array('test_mode' => true),
+                    ),
+                ),
+                'SandboxPassword' => array(
+                    'password',
+                    array(
+                        'label' => 'Sandbox reseller password',
+                        'required_when' => array('test_mode' => true),
+                        'secret' => true,
                     ),
                 ),
                 'logAPI' => array(
@@ -119,8 +129,9 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
      */
     public function getTldPricing(array $tlds = [], bool $includeFields = false): array
     {
+        [$username, $password] = $this->credentials();
         try {
-            $api = new Netim\TldPricing($this->config['Username'], $this->config['Password'], $this->_testMode);
+            $api = new Netim\TldPricing($username, $password, $this->_testMode);
 
             try {
                 return $api->quotes($tlds, $this->getLog(), $includeFields);
@@ -678,8 +689,7 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
      */
     private function _getAPI()
     {
-        $username = $this->config["Username"];
-        $password = $this->config["Password"];
+        [$username, $password] = $this->credentials();
 
         try {
             $api = new Netim\APISoap($username, $password, $this->_testMode);
