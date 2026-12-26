@@ -21,7 +21,7 @@ use Netim\NormalizedContact;
 class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
 {
     private $config = array(
-        'Username' => null,
+        'Username'   => null,
         'Password' => null,
         'SandboxUsername' => null,
         'SandboxPassword' => null,
@@ -70,32 +70,26 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
                     'text',
                     array(
                         'label' => 'Live reseller ID',
-                        'required_when' => array('test_mode' => false),
+                        'required_when' => ['test_mode' => false],
                     ),
                 ),
                 'Password' => array(
                     'password',
                     array(
                         'label' => 'Live reseller password',
-                        'required_when' => array('test_mode' => false),
+                        'required_when' => ['test_mode' => false],
                         'secret' => true,
                     ),
                 ),
-                'SandboxUsername' => array(
-                    'text',
-                    array(
-                        'label' => 'Sandbox reseller ID',
-                        'required_when' => array('test_mode' => true),
-                    ),
-                ),
-                'SandboxPassword' => array(
-                    'password',
-                    array(
-                        'label' => 'Sandbox reseller password',
-                        'required_when' => array('test_mode' => true),
-                        'secret' => true,
-                    ),
-                ),
+                'SandboxUsername' => ['text', [
+                    'label' => 'Sandbox reseller ID',
+                    'required_when' => ['test_mode' => true],
+                ]],
+                'SandboxPassword' => ['password', [
+                    'label' => 'Sandbox reseller password',
+                    'required_when' => ['test_mode' => true],
+                    'secret' => true,
+                ]],
                 'logAPI' => array(
                     'radio',
                     array(
@@ -130,6 +124,7 @@ class Registrar_Adapter_Netim extends Registrar_AdapterAbstract
     public function getTldPricing(array $tlds = [], bool $includeFields = false): array
     {
         [$username, $password] = $this->credentials();
+
         try {
             $api = new Netim\TldPricing($username, $password, $this->_testMode);
 
